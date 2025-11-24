@@ -1,0 +1,116 @@
+id: org.hp.pcoip-client
+runtime: org.kde.Platform
+runtime-version: '6.9'
+sdk: org.kde.Sdk
+command: pcoip-client
+finish-args:
+  - '--share=ipc'
+  - '--socket=x11'
+  - '--socket=wayland'
+  - '--device=dri'
+  - '--share=network'
+modules:
+  - name: protobuf
+    buildsystem: cmake-ninja
+    config-opts:
+      - '-DCMAKE_POSITION_INDEPENDENT_CODE=ON'
+      - '-Dprotobuf_ABSL_PROVIDER=package'
+      - '-Dprotobuf_BUILD_PROTOC_BINARIES=OFF'
+      - '-Dprotobuf_BUILD_SHARED_LIBS=ON'
+      - '-Dprotobuf_BUILD_TESTS=OFF'
+    cleanup:
+      - /bin/protoc*
+      - /include
+      - /lib/libprotoc*
+    sources:
+      - type: git
+        url: 'https://github.com/protocolbuffers/protobuf.git'
+        tag: v3.21.12
+        commit: f0dc78d7e6e331b8c6bb2d5283e06aa26883ca7c
+        x-checker-data:
+          type: git
+  - name: kerberos
+    cleanup:
+      - /bin
+      - /include
+      - /sbin
+    subdir: src
+    sources:
+      - type: archive
+        url: 'https://kerberos.org/dist/krb5/1.21/krb5-1.21.tar.gz'
+        sha256: 69f8aaff85484832df67a4bbacd99b9259bd95aab8c651fbbe65cdc9620ea93b
+  - name: pcsc-lite
+    cleanup:
+      - /bin
+      - /include
+    sources:
+      - type: archive
+        url: 'https://pcsclite.apdu.fr/files/pcsc-lite-2.4.0.tar.xz'
+        sha256: 22307017a99e123dbecb991136783beca07966f1376d74d9ad0004ba5f81c4f1
+        x-checker-data:
+          type: anitya
+          project-id: '2611'
+          url-template: 'https://pcsclite.apdu.fr/files/pcsc-lite-$version.tar.xz'
+    config-opts:
+      - '--with-systemdsystemunitdir=/app/lib/systemd/system'
+      - '--disable-polkit'
+    cleanup:
+      - /include
+      - /lib/*.la
+      - /lib/pkgconfig
+  - name: pcoip-client
+    buildsystem: simple
+    build-commands:
+      - bsdtar -Oxf pcoip-client.deb 'data.tar.gz' | bsdtar -xvf -
+      - 'install -d ${FLATPAK_DEST}/bin/'
+      - >-
+        ln -s ${FLATPAK_DEST}/lib/pcoip-client/pcoip-client
+        ${FLATPAK_DEST}/bin/pcoip-client
+      - >-
+        install -Dm755 -t
+        ${FLATPAK_DEST}/usr/lib/x86_64-linux-gnu/org.hp.pcoip-client/vchan_plugins/
+        usr/lib/x86_64-linux-gnu/org.hp.pcoip-client/vchan_plugins/libvchan-plugin-clipboard.so
+      - 'cp -r usr/lib/x86_64-linux-gnu/pcoip-client/ ${FLATPAK_DEST}/lib/pcoip-client'
+      - >-
+        install -Dm755 -t ${FLATPAK_DEST}/lib/
+        usr/lib/x86_64-linux-gnu/pcoip-client/lib[!Q]*
+      - >-
+        install -Dm755 -t ${FLATPAK_DEST}/lib/pcoip-client
+        usr/libexec/pcoip-client/pcoip-client
+      - 'install -d ${FLATPAK_DEST}/share/applications'
+      - >-
+        sed s/Icon=pcoip-client/Icon=${FLATPAK_ID}/
+        usr/share/applications/pcoip-client.desktop >
+        ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - >-
+        install -Dm644 -t ${FLATPAK_DEST}/usr/share/doc/client/pcoip-client
+        usr/share/doc/client/pcoip-client/copyright
+      - >-
+        install -Dm644 usr/share/icons/hicolor/16x16/apps/pcoip-client.png
+        ${FLATPAK_DEST}/share/icons/hicolor/16x16/apps/${FLATPAK_ID}.png
+      - >-
+        install -Dm644 usr/share/icons/hicolor/32x32/apps/pcoip-client.png
+        ${FLATPAK_DEST}/share/icons/hicolor/32x32/apps/${FLATPAK_ID}.png
+      - >-
+        install -Dm644 usr/share/icons/hicolor/48x48/apps/pcoip-client.png
+        ${FLATPAK_DEST}/share/icons/hicolor/48x48/apps/${FLATPAK_ID}.png
+      - >-
+        install -Dm644 usr/share/icons/hicolor/64x64/apps/pcoip-client.png
+        ${FLATPAK_DEST}/share/icons/hicolor/64x64/apps/${FLATPAK_ID}.png
+      - >-
+        install -Dm644 usr/share/icons/hicolor/256x256/apps/pcoip-client.png
+        ${FLATPAK_DEST}/share/icons/hicolor/256x256/apps/${FLATPAK_ID}.png
+    sources:
+      - type: file
+        url: >-
+          https://dl.anyware.hp.com/DeAdBCiUYInHcSTy/pcoip-client/deb/ubuntu/pool/noble/main/p/pc/pcoip-client_25.10.1-24.04/pcoip-client_25.10.1-24.04_amd64.deb
+        sha256: bd10788bd38a00501dd13b19a1250d8a06a4b75eb524962ec947d09c7a59a803
+        dest-filename: pcoip-client.deb
+        only-arches:
+          - x86_64
+        x-checker-data:
+          type: debian-repo
+          package-name: pcoip-client
+          root: 'https://dl.anyware.hp.com/DeAdBCiUYInHcSTy/pcoip-client/deb'
+          dist: noble
+          component: main
